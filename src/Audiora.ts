@@ -90,6 +90,7 @@ export class Audiora extends EventTarget {
   private reverbDebounce: ReturnType<typeof setTimeout> | null = null;
   private loadedImage: HTMLImageElement | null = null;
   private playStartTime = 0;
+  private speechSource: AudioBufferSourceNode | null = null;
 
   constructor(options: LiveOptions = {}) {
     super();
@@ -191,6 +192,7 @@ export class Audiora extends EventTarget {
   }
 
   public stop(): void {
+    this.stopSpeech();
     if (!this.state.playing) return;
 
     const timestamp = this.engine.ctx?.currentTime ?? 0;
@@ -268,12 +270,34 @@ export class Audiora extends EventTarget {
   public async playDetachedAudio(bytes: ArrayBuffer): Promise<void> {
     this.engine.ensure(this.state);
     const ctx = this.engine.ctx;
-    if (!ctx) throw new Error("Web Audio API is not available");
+    const master = this.engine.master;
+    if (!(ctx instanceof AudioContext) || !master) throw new Error("Web Audio API is not available");
+    this.stopSpeech();
     const decoded = await ctx.decodeAudioData(bytes.slice(0));
     const source = ctx.createBufferSource();
     source.buffer = decoded;
-    source.connect(ctx.destination);
+    source.connect(master);
+    source.onended = () => {
+      if (this.speechSource === source) this.speechSource = null;
+    };
+    this.speechSource = source;
     source.start();
+  }
+
+  private stopSpeech(): void {
+    const source = this.speechSource;
+    this.speechSource = null;
+    if (!source) return;
+    try {
+      source.stop();
+    } catch {
+      // The source already ended.
+    }
+    try {
+      source.disconnect();
+    } catch {
+      // The source already left the graph.
+    }
   }
 
   private async renderOffline(options: RenderOptions): Promise<AudioBuffer> {
