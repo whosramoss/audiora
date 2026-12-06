@@ -1,3 +1,4 @@
+import { assertTextVision } from "./registry";
 import { readProviderText } from "./stream";
 import type { VisionProviderName } from "./types";
 import { parseProviderChunk } from "./vision";
@@ -16,7 +17,7 @@ const PATCH_PROMPT = [
 ].join(" ");
 
 export async function requestTextPatch(input: {
-  provider: VisionProviderName;
+  provider: string;
   credential: string;
   text: string;
   onText?: (chunk: string) => void;
@@ -32,19 +33,20 @@ export async function requestTextPatch(input: {
 }
 
 export async function requestProviderText(input: {
-  provider: VisionProviderName;
+  provider: string;
   credential: string;
   prompt: string;
   onText?: (chunk: string) => void;
   purpose: string;
 }): Promise<string> {
-  const response = await fetchText(input.provider, input.credential, input.prompt);
+  const provider = assertTextVision(input.provider);
+  const response = await fetchText(provider, input.credential, input.prompt);
   if (!response.ok) {
     throw new Error(`${input.provider} ${input.purpose} request failed (${response.status}).`);
   }
   const text = await readProviderText(
     response,
-    (payload) => parseProviderChunk(input.provider, payload),
+    (payload) => parseProviderChunk(provider, payload),
     input.onText,
   );
   if (!text.trim()) {

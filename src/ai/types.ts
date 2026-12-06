@@ -60,20 +60,42 @@ export type SemanticAudio = {
   embedding?: number[];
 };
 
+export type ProviderKind = "vision" | "embeddings" | "speech";
+
+export type SpeechOutput = { text: string } | { audio: ArrayBuffer; mimeType: string; text?: string };
+
+export interface VisionAdapter {
+  kind: "vision";
+  name: string;
+  describe(input: { image: ImageSource; prompt?: string; onText?: (chunk: string) => void }): Promise<string>;
+}
+
+export interface EmbeddingsAdapter {
+  kind: "embeddings";
+  name: string;
+  embed(input: { text: string }): Promise<number[]>;
+}
+
+export interface SpeechAdapter {
+  kind: "speech";
+  name: string;
+  narrate(input: { image?: ImageSource; text?: string; onText?: (chunk: string) => void }): Promise<SpeechOutput>;
+}
+
 export type AnalyzeResult = {
   description?: string;
   color?: ColorAnalysis;
   soundscape?: Soundscape;
   audio?: AudioIntelligence;
   semantic?: SemanticAudio;
-  narration?: string;
+  narration?: string | SpeechOutput;
   soundscapes?: Soundscape[];
 };
 
 export interface Multimodal {
   analyze(input: AnalyzeInput): Promise<AnalyzeResult>;
   playSoundscape(soundscape: Soundscape): Promise<void>;
-  speak(text?: string): void;
+  speak(value?: string | SpeechOutput): void | Promise<void>;
   describe(image: ImageSource, options?: ShortcutOptions): Promise<AnalyzeResult>;
   soundify(image: ImageSource, options?: ShortcutOptions): Promise<AnalyzeResult>;
   interpret(image: ImageSource, options?: ShortcutOptions): Promise<AnalyzeResult>;

@@ -1,6 +1,5 @@
 import { clamp } from "../core/utils";
-import { requestEmbedding } from "./embeddings";
-import { visionCredentials } from "./env";
+import { resolveEmbeddings } from "./registry";
 import type { AnalyzeResult, AudioraProviders, SemanticAudio } from "./types";
 
 const HUE_NAMES = ["red", "orange", "yellow", "green", "cyan", "blue", "violet", "magenta"] as const;
@@ -62,13 +61,9 @@ async function resolveEmbedding(
 ): Promise<number[]> {
   const choice = providers?.embeddings;
   if (!choice || choice === "local") return local;
-  const credential = visionCredentials(choice);
-  if (!credential) return local;
-  return requestEmbedding({
-    provider: choice,
-    credential,
-    text: `mood: ${mood}\ntags: ${tags.join(", ")}`,
-  });
+  const adapter = resolveEmbeddings(choice);
+  if (!adapter) return local;
+  return adapter.embed({ text: `mood: ${mood}\ntags: ${tags.join(", ")}` });
 }
 
 function hueName(hue: number): string {

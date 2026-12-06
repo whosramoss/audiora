@@ -2,11 +2,12 @@ import type { Audiora } from "../Audiora";
 import type { PresetData } from "../core/types";
 import { analyzeColor } from "./color";
 import { visionCredentials } from "./env";
+import { assertTextVision } from "./registry";
 import { sanitizePatch } from "./sanitize";
 import { mapImageSound } from "./sound-map";
 import { mapTextLexicon, parseModelPatch, presetFromCapture } from "./text-map";
 import { requestTextPatch } from "./text-provider";
-import type { AnalyzeInput, AudioraProviders, Soundscape, VisionProviderName } from "./types";
+import type { AnalyzeInput, AudioraProviders, Soundscape } from "./types";
 
 export async function buildSoundscape(
   audiora: Audiora,
@@ -39,6 +40,7 @@ async function guideSoundscape(
   onText: AnalyzeInput["onText"],
 ): Promise<Soundscape> {
   const provider = providers?.vision;
+  if (provider) assertTextVision(provider);
   const credential = provider ? visionCredentials(provider) : undefined;
   if (!provider || !credential) {
     const mapped = mapTextLexicon(guide, current);
@@ -60,6 +62,7 @@ async function guideFields(
   onText: AnalyzeInput["onText"],
 ): Promise<Partial<PresetData>> {
   const provider = providers?.vision;
+  if (provider) assertTextVision(provider);
   const credential = provider ? visionCredentials(provider) : undefined;
   if (!provider || !credential) return lexiconFields(guide, baseline);
   return providerFields(guide, baseline, provider, credential, onText);
@@ -68,7 +71,7 @@ async function guideFields(
 async function providerFields(
   guide: string,
   baseline: PresetData,
-  provider: VisionProviderName,
+  provider: string,
   credential: string,
   onText: AnalyzeInput["onText"],
 ): Promise<Partial<PresetData>> {

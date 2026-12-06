@@ -28,10 +28,10 @@ export type AudioraMode = "instrument" | "multimodal";
 export type VisionProviderName = "gemini" | "openai" | "anthropic" | "ollama";
 
 export type AudioraProviders = {
-  vision?: VisionProviderName;
+  vision?: string;
   audio?: "browser";
-  embeddings?: "local" | VisionProviderName;
-  speech?: "browser" | VisionProviderName;
+  embeddings?: "local" | string;
+  speech?: "browser" | string;
 };
 
 export interface LiveOptions {
@@ -262,6 +262,17 @@ export class Audiora extends EventTarget {
   public async toBlob(options: RenderOptions = {}): Promise<Blob> {
     const buffer = await this.toAudioBuffer(options);
     return audioBufferToWavBlob(buffer);
+  }
+
+  public async playDetachedAudio(bytes: ArrayBuffer): Promise<void> {
+    this.engine.ensure(this.state);
+    const ctx = this.engine.ctx;
+    if (!ctx) throw new Error("Web Audio API is not available");
+    const decoded = await ctx.decodeAudioData(bytes.slice(0));
+    const source = ctx.createBufferSource();
+    source.buffer = decoded;
+    source.connect(ctx.destination);
+    source.start();
   }
 
   private async renderOffline(options: RenderOptions): Promise<AudioBuffer> {

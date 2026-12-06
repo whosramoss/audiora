@@ -19,7 +19,8 @@ export function ollamaHost(): string {
   return host.replace(/\/$/, "");
 }
 
-export function visionCredentials(provider: VisionProviderName): string | undefined {
+export function visionCredentials(provider: string): string | undefined {
   if (provider === "ollama") return ollamaHost();
+  if (provider !== "gemini" && provider !== "openai" && provider !== "anthropic") return undefined;
   return readEnv(KEY_BY_PROVIDER[provider]);
 }

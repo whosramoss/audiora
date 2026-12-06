@@ -1,8 +1,8 @@
 import type { Audiora } from "../Audiora";
 import { measureAudio } from "./audio-features";
 import { analyzeColor } from "./color";
-import { encodeImageSource } from "./encode-image";
 import { visionCredentials } from "./env";
+import { assertTextVision, resolveVision } from "./registry";
 import { averageColor, measuredDescription } from "./measure";
 import { buildSemantic } from "./semantic";
 import { narrateImage, speakText } from "./speech";
@@ -20,8 +20,8 @@ import type {
   AudioraProviders,
   Multimodal,
   Soundscape,
+  SpeechOutput,
 } from "./types";
-import { requestVisionDescription } from "./vision";
 
 const TASKS = new Set<AnalysisTask>([
   "description",
@@ -88,6 +88,7 @@ export function withMultimodal(
   async function measureTask(input: AnalyzeInput): Promise<AudioIntelligence> {
     const buffer = input.buffer ?? (await audiora.toAudioBuffer());
     const measured = measureAudio(buffer);
+    if (providers?.vision) assertTextVision(providers.vision);
     const credential = providers?.vision ? visionCredentials(providers.vision) : undefined;
     if (!providers?.vision || !credential) {
       input.onText?.(measured.summary);
@@ -107,6 +108,7 @@ export function withMultimodal(
   async function mapText(input: AnalyzeInput): Promise<Soundscape> {
     const current = presetFromCapture(audiora.captureParams());
     const text = input.text?.trim() ?? "";
+    if (providers?.vision) assertTextVision(providers.vision);
     const credential = providers?.vision ? visionCredentials(providers.vision) : undefined;
     if (!providers?.vision || !credential) return mapTextLexicon(text, current);
 
@@ -124,25 +126,25 @@ export function withMultimodal(
     input: AnalyzeInput,
     sample: NonNullable<ReturnType<Audiora["readLoadedImage"]>>,
   ): Promise<string> {
-    const credential = providers?.vision ? visionCredentials(providers.vision) : undefined;
-    if (!providers?.vision || !credential) {
+    if (!providers?.vision) {
       const description = measuredDescription(sample, averageColor(sample.pixels));
       input.onText?.(description);
       return description;
     }
-
-    const image = await encodeImageSource(input.image!);
-    return requestVisionDescription({
-      provider: providers.vision,
-      credential,
-      image,
-      prompt: input.prompt,
-      onText: input.onText,
-    });
+    const adapter = resolveVision(providers.vision);
+    if (!adapter) {
+      const description = measuredDescription(sample, averageColor(sample.pixels));
+      input.onText?.(description);
+      return description;
+    }
+    return adapter.describe({ image: input.image!, prompt: input.prompt, onText: input.onText });
   }
 
-  function speak(text?: string): void {
-    speakText(text, providers?.speech);
+  function speak(value?: string | SpeechOutput): void | Promise<void> {
+    if (value && typeof value === "object" && "audio" in value && value.audio instanceof ArrayBuffer) {
+      return audiora.playDetachedAudio(value.audio);
+    }
+    speakText(typeof value === "string" ? value : value?.text);
   }
 
   function playSoundscape(soundscape: Soundscape): Promise<void> {

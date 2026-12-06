@@ -34,7 +34,7 @@ export function bindLazyMultimodal(target: Audiora, providers?: AudioraProviders
     host[name] = (...args: unknown[]) =>
       ensure().then((api) => (api[name] as (...inner: unknown[]) => unknown)(...args));
   }
-  host.speak = ((text?: string) => {
-    void ensure().then((api) => api.speak(text));
-  }) as (...args: unknown[]) => unknown;
+  host.speak = ((value?: unknown) => ensure().then((api) => api.speak(value as never))) as (
+    ...args: unknown[]
+  ) => unknown;
 }
