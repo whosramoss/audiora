@@ -1,16 +1,18 @@
 {
   "name": "audiora",
-  "version": "1.1.0",
-  "description": "Picture-driven synthesis for the web — maps color and light into pitch, timing, and texture.",
+  "version": "2.0.0",
+  "description": "Multimodal intelligence for picture synthesis",
   "keywords": [
     "audio",
     "web-audio",
     "synthesis",
     "picture-driven",
     "canvas",
-    "typescript",
     "music",
-    "instrument"
+    "instrument",
+    "multimodal",
+    "vision",
+    "narration"
   ],
   "license": "MIT",
   "author": "whosramoss",
@@ -28,6 +30,16 @@
         "types": "./dist/index.d.cts",
         "default": "./dist/index.cjs"
       }
+    },
+    "./ai": {
+      "import": {
+        "types": "./dist/ai/index.d.ts",
+        "default": "./dist/ai/index.js"
+      },
+      "require": {
+        "types": "./dist/ai/index.d.cts",
+        "default": "./dist/ai/index.cjs"
+      }
     }
   },
   "files": [
@@ -40,6 +52,7 @@
     "build:watch": "tsup --watch",
     "dev": "tsup --watch",
     "typecheck": "tsc --noEmit",
+    "test": "esbuild tests/ai/security.test.ts --bundle --platform=node --format=esm --outfile=dist-tests/security.test.mjs && node --test dist-tests/security.test.mjs",
     "prepare": "tsup",
     "prepublishOnly": "npm run build"
   },
@@ -52,7 +65,11 @@
     "url": "https://github.com/whosramoss/audiora/issues"
   },
   "devDependencies": {
+    "esbuild": "^0.28.1",
     "tsup": "^8.0.0",
     "typescript": "^5.5.0"
+  },
+  "overrides": {
+    "esbuild": "^0.28.1"
   }
 }

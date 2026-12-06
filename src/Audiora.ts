@@ -11,6 +11,8 @@ import { Tweener, TweenTickHandler } from "./ui/Tweener";
 import { Renderer } from "./ui/Renderer";
 import { resolveImageElement, type ImageSource } from "./core/image";
 import type { AudioraEventMap, AudioraEventType } from "./core/events";
+import type { Soundscape } from "./ai/types";
+import { bindLazyMultimodal, loadAttach } from "./lazy-multimodal";
 
 export type { ImageSource };
 
@@ -21,10 +23,31 @@ export interface RenderOptions {
   sampleRate?: number;
 }
 
+export type AudioraMode = "instrument" | "multimodal";
+
+export type VisionProviderName = "gemini" | "openai" | "anthropic" | "ollama";
+
+export type AudioraProviders = {
+  vision?: string;
+  audio?: "browser";
+  embeddings?: "local" | string;
+  speech?: "browser" | string;
+  browserAccess?: boolean;
+};
+
 export interface LiveOptions {
   waveCanvas?: HTMLCanvasElement;
   mapCanvas?: HTMLCanvasElement;
   onTweenTick?: TweenTickHandler;
+  mode?: AudioraMode;
+  providers?: AudioraProviders;
+}
+
+export interface LoadedImageSample {
+  pixels: Uint8ClampedArray;
+  width: number;
+  height: number;
+  blockCount: number;
 }
 
 const DEFAULT_DURATION_SECONDS = 10;
@@ -67,6 +90,7 @@ export class Audiora extends EventTarget {
   private reverbDebounce: ReturnType<typeof setTimeout> | null = null;
   private loadedImage: HTMLImageElement | null = null;
   private playStartTime = 0;
+  private speechSource: AudioBufferSourceNode | null = null;
 
   constructor(options: LiveOptions = {}) {
     super();
@@ -84,6 +108,9 @@ export class Audiora extends EventTarget {
 
     if (options.waveCanvas && options.mapCanvas) {
       this.attachVisuals(options.waveCanvas, options.mapCanvas);
+    }
+    if (options.mode === "multimodal" || options.providers != null) {
+      bindLazyMultimodal(this, options.providers);
     }
   }
 
@@ -111,6 +138,19 @@ export class Audiora extends EventTarget {
     this.renderer?.resizeCanvases();
   }
 
+  public readLoadedImage(): LoadedImageSample | null {
+    const pixels = this.imageProcessor.pixels;
+    if (!pixels || this.imageProcessor.width === 0 || this.imageProcessor.height === 0) {
+      return null;
+    }
+    return {
+      pixels,
+      width: this.imageProcessor.width,
+      height: this.imageProcessor.height,
+      blockCount: this.grid.list.length,
+    };
+  }
+
   public async loadImage(image: ImageSource): Promise<void> {
     try {
       const img = await resolveImageElement(image);
@@ -127,7 +167,11 @@ export class Audiora extends EventTarget {
     }
   }
 
-  public async play(): Promise<void> {
+  public async play(soundscape?: Soundscape): Promise<void> {
+    if (soundscape) {
+      const { soundscapePatch } = await loadAttach();
+      this.applyParams(soundscapePatch(soundscape, this.captureParams()), { tween: false });
+    }
     try {
       this.engine.ensure(this.state);
       if (!this.engine.ctx) {
@@ -148,6 +192,7 @@ export class Audiora extends EventTarget {
   }
 
   public stop(): void {
+    this.stopSpeech();
     if (!this.state.playing) return;
 
     const timestamp = this.engine.ctx?.currentTime ?? 0;
@@ -220,6 +265,39 @@ export class Audiora extends EventTarget {
   public async toBlob(options: RenderOptions = {}): Promise<Blob> {
     const buffer = await this.toAudioBuffer(options);
     return audioBufferToWavBlob(buffer);
+  }
+
+  public async playDetachedAudio(bytes: ArrayBuffer): Promise<void> {
+    this.engine.ensure(this.state);
+    const ctx = this.engine.ctx;
+    const master = this.engine.master;
+    if (!(ctx instanceof AudioContext) || !master) throw new Error("Web Audio API is not available");
+    this.stopSpeech();
+    const decoded = await ctx.decodeAudioData(bytes.slice(0));
+    const source = ctx.createBufferSource();
+    source.buffer = decoded;
+    source.connect(master);
+    source.onended = () => {
+      if (this.speechSource === source) this.speechSource = null;
+    };
+    this.speechSource = source;
+    source.start();
+  }
+
+  private stopSpeech(): void {
+    const source = this.speechSource;
+    this.speechSource = null;
+    if (!source) return;
+    try {
+      source.stop();
+    } catch {
+      // The source already ended.
+    }
+    try {
+      source.disconnect();
+    } catch {
+      // The source already left the graph.
+    }
   }
 
   private async renderOffline(options: RenderOptions): Promise<AudioBuffer> {
