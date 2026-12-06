@@ -10,7 +10,24 @@ export type AudioraProviders = {
   speech?: "browser" | VisionProviderName;
 };
 
-export type AnalysisTask = "description" | "color-analysis" | "sound-mapping" | "text-mapping";
+export type AnalysisTask =
+  | "description"
+  | "color-analysis"
+  | "sound-mapping"
+  | "text-mapping"
+  | "audio-intelligence";
+
+export type AudioIntelligence = {
+  duration: number;
+  sampleRate: number;
+  channels: number;
+  peak: number;
+  rms: number;
+  zeroCrossingRate: number;
+  spectralCentroid: number;
+  label: "dark" | "warm" | "bright" | "dense" | "sparse";
+  summary: string;
+};
 
 export type ColorAnalysis = {
   width: number;
@@ -39,6 +56,7 @@ export type AnalyzeResult = {
   description?: string;
   color?: ColorAnalysis;
   soundscape?: Soundscape;
+  audio?: AudioIntelligence;
 };
 
 export interface Multimodal {

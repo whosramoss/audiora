@@ -1,4 +1,5 @@
 import type { Audiora } from "../Audiora";
+import { measureAudio } from "./audio-features";
 import { analyzeColor } from "./color";
 import { encodeImageSource } from "./encode-image";
 import { visionCredentials } from "./env";
@@ -6,18 +7,25 @@ import { averageColor, measuredDescription } from "./measure";
 import { sanitizePatch } from "./sanitize";
 import { mapImageSound } from "./sound-map";
 import { mapTextLexicon, parseModelPatch, presetFromCapture } from "./text-map";
-import { requestTextPatch } from "./text-provider";
+import { requestProviderText, requestTextPatch } from "./text-provider";
 import type {
   AnalysisTask,
   AnalyzeInput,
   AnalyzeResult,
+  AudioIntelligence,
   AudioraProviders,
   Multimodal,
   Soundscape,
 } from "./types";
 import { requestVisionDescription } from "./vision";
 
-const TASKS = new Set<AnalysisTask>(["description", "color-analysis", "sound-mapping", "text-mapping"]);
+const TASKS = new Set<AnalysisTask>([
+  "description",
+  "color-analysis",
+  "sound-mapping",
+  "text-mapping",
+  "audio-intelligence",
+]);
 const IMAGE_TASKS = new Set<AnalysisTask>(["description", "color-analysis", "sound-mapping"]);
 
 export function withMultimodal(
@@ -56,7 +64,27 @@ export function withMultimodal(
       }
     }
     if (wantsText) result.soundscape = await mapText(input);
+    if (input.tasks.includes("audio-intelligence")) result.audio = await measureTask(input);
     return result;
+  }
+
+  async function measureTask(input: AnalyzeInput): Promise<AudioIntelligence> {
+    const buffer = input.buffer ?? (await audiora.toAudioBuffer());
+    const measured = measureAudio(buffer);
+    const credential = providers?.vision ? visionCredentials(providers.vision) : undefined;
+    if (!providers?.vision || !credential) {
+      input.onText?.(measured.summary);
+      return measured;
+    }
+
+    const summary = await requestProviderText({
+      provider: providers.vision,
+      credential,
+      purpose: "audio-intelligence",
+      onText: input.onText,
+      prompt: `Rewrite this measurement as one short prose sentence. Keep every number unchanged.\n${measured.summary}`,
+    });
+    return { ...measured, summary: summary.trim() };
   }
 
   async function mapText(input: AnalyzeInput): Promise<Soundscape> {

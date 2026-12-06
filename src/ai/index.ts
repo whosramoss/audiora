@@ -3,6 +3,7 @@ export type {
   AnalysisTask,
   AnalyzeInput,
   AnalyzeResult,
+  AudioIntelligence,
   AudioraProviders,
   ColorAnalysis,
   Multimodal,

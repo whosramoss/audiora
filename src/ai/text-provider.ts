@@ -21,10 +21,25 @@ export async function requestTextPatch(input: {
   text: string;
   onText?: (chunk: string) => void;
 }): Promise<string> {
-  const prompt = `${PATCH_PROMPT}\nText: ${input.text}`;
-  const response = await fetchText(input.provider, input.credential, prompt);
+  return requestProviderText({
+    provider: input.provider,
+    credential: input.credential,
+    prompt: `${PATCH_PROMPT}\nText: ${input.text}`,
+    onText: input.onText,
+    purpose: "text-mapping",
+  });
+}
+
+export async function requestProviderText(input: {
+  provider: VisionProviderName;
+  credential: string;
+  prompt: string;
+  onText?: (chunk: string) => void;
+  purpose: string;
+}): Promise<string> {
+  const response = await fetchText(input.provider, input.credential, input.prompt);
   if (!response.ok) {
-    throw new Error(`${input.provider} text-mapping request failed (${response.status}).`);
+    throw new Error(`${input.provider} ${input.purpose} request failed (${response.status}).`);
   }
   const text = await readProviderText(
     response,
@@ -32,7 +47,7 @@ export async function requestTextPatch(input: {
     input.onText,
   );
   if (!text.trim()) {
-    throw new Error(`${input.provider} text-mapping request returned an empty response.`);
+    throw new Error(`${input.provider} ${input.purpose} request returned an empty response.`);
   }
   return text;
 }
