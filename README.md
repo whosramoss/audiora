@@ -12,6 +12,8 @@
   ·
   <a href="#usage">Usage</a>
   ·
+  <a href="#multimodal">Multimodal</a>
+  ·
   <a href="https://github.com/whosramoss/audiora/blob/main/docs/API.md">API</a>
 </p>
 
@@ -56,3 +58,33 @@ Minimal HTML shell for live playback (two canvases + a play gesture):
 ```
 
 See the **[API reference](https://github.com/whosramoss/audiora/blob/main/docs/API.md)** for constructors, params, presets, scan modes, and TypeScript types.
+
+## Multimodal
+
+Optional. Sound still comes from the synthesizer. Without `mode` and without `providers`, `new Audiora()` is the instrument above, and `play()` still scans the current grid.
+
+```html
+<script type="module">
+  import { Audiora } from "audiora";
+
+  const audiora = new Audiora({
+    mode: "multimodal",
+    providers: {
+      vision: "gemini",
+      audio: "browser",
+      embeddings: "local",
+    },
+  });
+
+  const result = await audiora.analyze({
+    image: "/photo.jpg",
+    tasks: ["description", "color-analysis", "sound-mapping"],
+  });
+
+  await audiora.play(result.soundscape);
+</script>
+```
+
+`import { withMultimodal, registerProvider } from "audiora/ai"` exposes the same surface. The main entry does not reexport those functions. `audio` stays `"browser"`. Gemini, OpenAI, Anthropic, and Ollama run only when that provider is selected and its env var is set (`GEMINI_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `OLLAMA_HOST`). With no key, color, mapping, and explore stay local.
+
+From the browser, a built-in provider also needs `providers.browserAccess: true`. That sends the API key from the page. A string image passed to a provider must be `https`, `blob`, or `http` on localhost.
