@@ -6,7 +6,7 @@
     <title>audiora</title>
     <meta
       name="description"
-      content="Interactive demo for audiora — picture-driven synthesis through scanning and musical rules."
+      content="Interactive demo for audiora. Picture driven synthesis, with a local reading of the image."
     />
     <meta name="theme-color" content="#4820fc" />
 
@@ -41,7 +41,7 @@
     <meta property="og:title" content="audiora " />
     <meta
       property="og:description"
-      content="Interactive demo for audiora — picture-driven synthesis through scanning and musical rules."
+      content="Interactive demo for audiora. Picture driven synthesis, with a local reading of the image."
     />
     <meta property="og:image" content="./assets/thumbnail.png" />
     <meta property="og:image:alt" content="audiora" />
@@ -50,7 +50,7 @@
     <meta name="twitter:title" content="audiora " />
     <meta
       name="twitter:description"
-      content="Interactive demo for audiora — picture-driven synthesis through scanning and musical rules."
+      content="Interactive demo for audiora. Picture driven synthesis, with a local reading of the image."
     />
     <meta name="twitter:image" content="./assets/thumbnail.png" />
 
@@ -76,6 +76,24 @@
         <div class="presets" id="preset_row"></div>
 
         <div class="ctrl-groups">
+          <div class="ctrl-group" id="reading_group">
+            <h2 class="group-label">Multimodal</h2>
+            <p class="reading-note">Local color, mapping, and explore. This page does not call a provider. Calm or sea moves to a slower preset when one exists.</p>
+            <div class="ai-actions">
+              <button type="button" id="describe_btn" class="action-btn">Describe</button>
+              <button type="button" id="soundify_btn" class="action-btn">Soundify</button>
+              <button type="button" id="interpret_btn" class="action-btn">Interpret</button>
+              <button type="button" id="explore_btn" class="action-btn">Explore</button>
+              <button type="button" id="measure_btn" class="action-btn">Measure</button>
+            </div>
+            <form class="ai-text" id="text_form">
+              <input id="guide_input" class="text-input" type="text" placeholder="calm sea" autocomplete="off" />
+              <button type="submit" class="action-btn">Map text</button>
+            </form>
+            <p id="reading" class="reading"></p>
+            <div id="explore_row" class="explore-row" hidden></div>
+          </div>
+
           <div class="ctrl-group">
             <h2 class="group-label">Playback</h2>
             <div class="ctrl-grid">

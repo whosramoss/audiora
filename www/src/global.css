@@ -100,6 +100,11 @@
       }
     }
 
+    & .action-btn:disabled {
+      cursor: default;
+      opacity: 0.45;
+    }
+
     & #warm_btn:disabled {
       cursor: default;
       opacity: 0.4;
@@ -246,6 +251,56 @@
     letter-spacing: 0.04em;
     line-height: 1;
     user-select: none;
+  }
+
+  .ai-actions,
+  .ai-text,
+  .explore-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .ai-actions .action-btn,
+  .ai-text .action-btn {
+    flex: 1 1 auto;
+  }
+
+  .text-input {
+    background: var(--primary);
+    border: var(--hairline) solid var(--primary);
+    border-radius: var(--radius);
+    color: var(--secondary-light);
+    flex: 1 1 8rem;
+    font-family: var(--font-body);
+    font-size: 0.75rem;
+    min-inline-size: 0;
+    outline: none;
+    padding: 0.35rem 0.5rem;
+  }
+
+  .text-input:focus {
+    border-color: var(--secondary-light);
+  }
+
+  .reading-note,
+  .reading {
+    font-size: 0.75rem;
+    line-height: 1.45;
+  }
+
+  .reading-note {
+    color: var(--secondary);
+  }
+
+  .reading {
+    color: var(--secondary-light);
+    min-block-size: 1.2em;
+    white-space: pre-wrap;
+  }
+
+  .explore-row[hidden] {
+    display: none;
   }
 
   .ctrl-grid {

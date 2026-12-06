@@ -4,15 +4,20 @@ import {
   PRESETS,
   RANGE_KEYS,
   SELECT_KEYS,
+  type ImageSource,
   type PresetData,
 } from "audiora";
+import type { Multimodal, Soundscape } from "audiora/ai";
 import { ControlsBinder } from "./ControlsBinder";
+import { MultimodalPanel } from "./MultimodalPanel";
 import { PresetPanel } from "./PresetPanel";
 import defaultMapImage from "../../assets/test.jpg";
 
 export class App {
-  private readonly audiora: Audiora;
+  private readonly audiora: Audiora & Multimodal;
   private readonly controls: ControlsBinder;
+  private readonly reading: MultimodalPanel;
+  private image: ImageSource = defaultMapImage;
   private presetPanel!: PresetPanel;
   private playBtn!: HTMLButtonElement;
   private fileInput!: HTMLInputElement;
@@ -25,8 +30,15 @@ export class App {
       waveCanvas,
       mapCanvas,
       onTweenTick: (key, value) => this.controls.applyExternalValue(key, value),
+      mode: "multimodal",
+      providers: { audio: "browser", embeddings: "local" },
     });
     this.controls = new ControlsBinder(this.audiora);
+    this.reading = new MultimodalPanel(
+      this.audiora,
+      () => this.image,
+      (soundscape) => this.onSoundscape(soundscape),
+    );
   }
 
   public init(): void {
@@ -60,6 +72,7 @@ export class App {
     this.fileInput.addEventListener("change", async (e) => {
       const file = (e.target as HTMLInputElement).files?.[0];
       if (!file) return;
+      this.image = file;
       try {
         await this.audiora.loadImage(file);
       } catch {
@@ -69,6 +82,7 @@ export class App {
 
     for (const id of RANGE_KEYS) this.controls.bindRange(id);
     for (const id of SELECT_KEYS) this.controls.bindSelect(id);
+    this.reading.bind();
 
     window.addEventListener("resize", () => this.audiora.resizeVisuals());
     void this.audiora.loadImage(defaultMapImage).catch(() => {
@@ -113,6 +127,11 @@ export class App {
   private applyPatch(p: Partial<PresetData>): void {
     this.audiora.applyParams(p);
     this.controls.syncAll();
+  }
+
+  private onSoundscape(soundscape: Soundscape): void {
+    this.controls.syncAll();
+    this.presetPanel.highlightByName(soundscape.label);
   }
 
   private applyPreset(name: string): void {
