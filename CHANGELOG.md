@@ -13,6 +13,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+## [2.0.0] - 2026-12-06
+
+### Added
+
+- `audiora/ai` entry with `withMultimodal`, `analyze`, and `registerProvider`.
+- `new Audiora({ mode: "multimodal", providers })`, equivalent to `withMultimodal`.
+- Tasks `description`, `color-analysis`, `sound-mapping`, `text-mapping`, `audio-intelligence`, `soundscape`, `semantic`, and `narration`.
+- Shortcuts `describe`, `soundify`, `interpret`, `narrate`, and `explore`.
+- `play(soundscape)` and `playSoundscape` to sanitize a `PresetData`, apply it, and start the existing scanner. `play()` with no arguments is unchanged.
+- Speech adapters may return text or audio bytes. Bytes play on the existing `AudioContext` and stay out of `toBlob`.
+- `speak` via `speechSynthesis`, without a second `AudioContext`.
+- Optional `providers` for vision, speech, and embeddings (`gemini`, `openai`, `anthropic`, `ollama`) implemented with `fetch`.
+- `sanitizePatch`, which drops unknown keys and clamps values to the ranges the synthesizer already uses.
+- Local color summary, audio features (`peak`, `rms`, `zeroCrossingRate`, `spectralCentroid`), mood tags, and a deterministic feature embedding when no provider is configured.
+- Optional `onText` callback for provider text that arrives as a stream.
+- `providers.browserAccess`. Built-in providers run from the browser only when it is `true`.
+- Image URL fetches omit credentials, do not follow redirects, and accept only an image response within 5 MB and 10 seconds.
+- Provider reads share that same size cap and deadline. The response body is not copied into the thrown error.
+- `OLLAMA_HOST` must be an `https` origin, or `http` on localhost. The default remains `http://127.0.0.1:11434`.
+- The Anthropic browser header is sent only when `browserAccess` is set and `window` exists.
+
+### Changed
+
+- Package exports gain an `./ai` subpath. The main entry does not reexport `withMultimodal`.
+- `Audiora` accepts optional `mode` and `providers`. Multimodal calls load `src/ai/attach.ts` on first use.
+- Speech bytes connect to the instrument master gain. `stop()` ends that source even when the scanner is idle.
+- `registerProvider` keeps an existing name unless `{ replace: true }` is passed. `"browser"` and `"local"` stay package paths.
+
 ## [1.1.0] - 2026-09-09
 
 ### Added
@@ -51,6 +79,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - UI helpers: `FORMAT`, `RANGE_KEYS`, `SELECT_KEYS`, `DEFAULT_PRESET`.
 - API reference in `docs/API.md`.
 
+[2.0.0]: https://github.com/whosramoss/audiora/releases/tag/v2.0.0
 [1.1.0]: https://github.com/whosramoss/audiora/releases/tag/v1.1.0
 [1.0.1]: https://github.com/whosramoss/audiora/releases/tag/v1.0.1
 [1.0.0]: https://github.com/whosramoss/audiora/releases/tag/v1.0.0
