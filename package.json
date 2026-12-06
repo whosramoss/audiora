@@ -50,6 +50,7 @@
     "build:watch": "tsup --watch",
     "dev": "tsup --watch",
     "typecheck": "tsc --noEmit",
+    "test": "esbuild tests/ai/security.test.ts --bundle --platform=node --format=esm --outfile=dist-tests/security.test.mjs && node --test dist-tests/security.test.mjs",
     "prepare": "tsup",
     "prepublishOnly": "npm run build"
   },
