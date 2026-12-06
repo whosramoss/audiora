@@ -129,6 +129,10 @@ function geminiUrl(): string {
   return `https://generativelanguage.googleapis.com/v1beta/models/${MODELS.gemini}:streamGenerateContent?alt=sse`;
 }
 
+export function parseProviderChunk(provider: VisionProviderName, payload: string): string {
+  return parserFor(provider)(payload);
+}
+
 function parserFor(provider: VisionProviderName): (payload: string) => string {
   switch (provider) {
     case "gemini":

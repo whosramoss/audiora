@@ -3,7 +3,10 @@ import { analyzeColor } from "./color";
 import { encodeImageSource } from "./encode-image";
 import { visionCredentials } from "./env";
 import { averageColor, measuredDescription } from "./measure";
+import { sanitizePatch } from "./sanitize";
 import { mapImageSound } from "./sound-map";
+import { mapTextLexicon, parseModelPatch, presetFromCapture } from "./text-map";
+import { requestTextPatch } from "./text-provider";
 import type {
   AnalysisTask,
   AnalyzeInput,
@@ -14,7 +17,8 @@ import type {
 } from "./types";
 import { requestVisionDescription } from "./vision";
 
-const TASKS = new Set<AnalysisTask>(["description", "color-analysis", "sound-mapping"]);
+const TASKS = new Set<AnalysisTask>(["description", "color-analysis", "sound-mapping", "text-mapping"]);
+const IMAGE_TASKS = new Set<AnalysisTask>(["description", "color-analysis", "sound-mapping"]);
 
 export function withMultimodal(
   audiora: Audiora,
@@ -27,26 +31,48 @@ export function withMultimodal(
     for (const task of input.tasks) {
       if (!TASKS.has(task)) throw new Error(`Unknown analysis task "${task}".`);
     }
-    if (!input.image) throw new Error(`${input.tasks[0]} requires an image.`);
 
-    await audiora.loadImage(input.image);
-    const sample = audiora.readLoadedImage();
-    if (!sample || sample.blockCount === 0) {
-      throw new Error("Image loaded but the grid is empty.");
-    }
+    const wantsImage = input.tasks.some((task) => IMAGE_TASKS.has(task));
+    const wantsText = input.tasks.includes("text-mapping");
+    if (wantsText && !input.text?.trim()) throw new Error("text-mapping requires text.");
 
     const result: AnalyzeResult = {};
-    const wantsColor = input.tasks.includes("color-analysis");
-    const wantsSound = input.tasks.includes("sound-mapping");
-    if (wantsColor || wantsSound) {
-      const color = analyzeColor(sample);
-      if (wantsColor) result.color = color;
-      if (wantsSound) result.soundscape = mapImageSound(color);
+    if (wantsImage) {
+      if (!input.image) throw new Error(`${input.tasks.find((task) => IMAGE_TASKS.has(task))} requires an image.`);
+      await audiora.loadImage(input.image);
+      const sample = audiora.readLoadedImage();
+      if (!sample || sample.blockCount === 0) {
+        throw new Error("Image loaded but the grid is empty.");
+      }
+      const wantsColor = input.tasks.includes("color-analysis");
+      const wantsSound = input.tasks.includes("sound-mapping");
+      if (wantsColor || wantsSound) {
+        const color = analyzeColor(sample);
+        if (wantsColor) result.color = color;
+        if (wantsSound) result.soundscape = mapImageSound(color);
+      }
+      if (input.tasks.includes("description")) {
+        result.description = await describe(input, sample);
+      }
     }
-    if (input.tasks.includes("description")) {
-      result.description = await describe(input, sample);
-    }
+    if (wantsText) result.soundscape = await mapText(input);
     return result;
+  }
+
+  async function mapText(input: AnalyzeInput): Promise<Soundscape> {
+    const current = presetFromCapture(audiora.captureParams());
+    const text = input.text?.trim() ?? "";
+    const credential = providers?.vision ? visionCredentials(providers.vision) : undefined;
+    if (!providers?.vision || !credential) return mapTextLexicon(text, current);
+
+    const raw = await requestTextPatch({
+      provider: providers.vision,
+      credential,
+      text,
+      onText: input.onText,
+    });
+    const patch = { ...current, ...sanitizePatch(parseModelPatch(raw), current) };
+    return { source: "text", label: "text", patch };
   }
 
   async function describe(

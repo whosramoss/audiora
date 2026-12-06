@@ -10,7 +10,7 @@ export type AudioraProviders = {
   speech?: "browser" | VisionProviderName;
 };
 
-export type AnalysisTask = "description" | "color-analysis" | "sound-mapping";
+export type AnalysisTask = "description" | "color-analysis" | "sound-mapping" | "text-mapping";
 
 export type ColorAnalysis = {
   width: number;
