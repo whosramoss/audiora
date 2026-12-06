@@ -4,6 +4,8 @@ export type {
   AnalyzeInput,
   AnalyzeResult,
   AudioraProviders,
+  ColorAnalysis,
   Multimodal,
+  Soundscape,
   VisionProviderName,
 } from "./types";

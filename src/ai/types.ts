@@ -1,4 +1,5 @@
 import type { ImageSource } from "../core/image";
+import type { PresetData } from "../core/types";
 
 export type VisionProviderName = "gemini" | "openai" | "anthropic" | "ollama";
 
@@ -9,7 +10,21 @@ export type AudioraProviders = {
   speech?: "browser" | VisionProviderName;
 };
 
-export type AnalysisTask = "description";
+export type AnalysisTask = "description" | "color-analysis" | "sound-mapping";
+
+export type ColorAnalysis = {
+  width: number;
+  height: number;
+  blockCount: number;
+  average: { h: number; s: number; l: number };
+  palette: Array<{ h: number; s: number; l: number; weight: number }>;
+};
+
+export type Soundscape = {
+  source: "image" | "text" | "prompt";
+  label: string;
+  patch: PresetData;
+};
 
 export type AnalyzeInput = {
   image?: ImageSource;
@@ -22,8 +37,11 @@ export type AnalyzeInput = {
 
 export type AnalyzeResult = {
   description?: string;
+  color?: ColorAnalysis;
+  soundscape?: Soundscape;
 };
 
 export interface Multimodal {
   analyze(input: AnalyzeInput): Promise<AnalyzeResult>;
+  playSoundscape(soundscape: Soundscape): Promise<void>;
 }
