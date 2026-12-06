@@ -4,6 +4,7 @@ import { analyzeColor } from "./color";
 import { encodeImageSource } from "./encode-image";
 import { visionCredentials } from "./env";
 import { averageColor, measuredDescription } from "./measure";
+import { buildSemantic } from "./semantic";
 import { sanitizePatch } from "./sanitize";
 import { mapImageSound } from "./sound-map";
 import { buildSoundscape } from "./soundscape";
@@ -27,6 +28,7 @@ const TASKS = new Set<AnalysisTask>([
   "text-mapping",
   "audio-intelligence",
   "soundscape",
+  "semantic",
 ]);
 const IMAGE_TASKS = new Set<AnalysisTask>(["description", "color-analysis", "sound-mapping"]);
 
@@ -72,6 +74,7 @@ export function withMultimodal(
     if (wantsText) result.soundscape = await mapText(input);
     if (wantsSoundscape) result.soundscape = await buildSoundscape(audiora, input, providers);
     if (input.tasks.includes("audio-intelligence")) result.audio = await measureTask(input);
+    if (input.tasks.includes("semantic")) result.semantic = await buildSemantic(result, providers);
     return result;
   }
 

@@ -7,6 +7,7 @@ export type {
   AudioraProviders,
   ColorAnalysis,
   Multimodal,
+  SemanticAudio,
   Soundscape,
   VisionProviderName,
 } from "./types";

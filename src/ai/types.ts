@@ -16,7 +16,8 @@ export type AnalysisTask =
   | "sound-mapping"
   | "text-mapping"
   | "audio-intelligence"
-  | "soundscape";
+  | "soundscape"
+  | "semantic";
 
 export type AudioIntelligence = {
   duration: number;
@@ -53,11 +54,18 @@ export type AnalyzeInput = {
   onText?: (chunk: string) => void;
 };
 
+export type SemanticAudio = {
+  tags: string[];
+  mood: string;
+  embedding?: number[];
+};
+
 export type AnalyzeResult = {
   description?: string;
   color?: ColorAnalysis;
   soundscape?: Soundscape;
   audio?: AudioIntelligence;
+  semantic?: SemanticAudio;
 };
 
 export interface Multimodal {
