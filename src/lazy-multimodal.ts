@@ -15,7 +15,7 @@ const ASYNC_METHODS = [
 
 let attachModule: Promise<AttachModule> | undefined;
 
-function loadAttach(): Promise<AttachModule> {
+export function loadAttach(): Promise<AttachModule> {
   attachModule ??= import("./ai/attach");
   return attachModule;
 }

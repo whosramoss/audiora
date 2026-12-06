@@ -11,7 +11,8 @@ import { Tweener, TweenTickHandler } from "./ui/Tweener";
 import { Renderer } from "./ui/Renderer";
 import { resolveImageElement, type ImageSource } from "./core/image";
 import type { AudioraEventMap, AudioraEventType } from "./core/events";
-import { bindLazyMultimodal } from "./lazy-multimodal";
+import type { Soundscape } from "./ai/types";
+import { bindLazyMultimodal, loadAttach } from "./lazy-multimodal";
 
 export type { ImageSource };
 
@@ -164,7 +165,11 @@ export class Audiora extends EventTarget {
     }
   }
 
-  public async play(): Promise<void> {
+  public async play(soundscape?: Soundscape): Promise<void> {
+    if (soundscape) {
+      const { soundscapePatch } = await loadAttach();
+      this.applyParams(soundscapePatch(soundscape, this.captureParams()), { tween: false });
+    }
     try {
       this.engine.ensure(this.state);
       if (!this.engine.ctx) {

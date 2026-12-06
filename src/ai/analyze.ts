@@ -145,23 +145,9 @@ export function withMultimodal(
     speakText(text, providers?.speech);
   }
 
-  async function playSoundscape(soundscape: Soundscape): Promise<void> {
-    if (!isSoundscape(soundscape)) {
-      throw new Error("playSoundscape requires a soundscape with source, label, and patch.");
-    }
-    audiora.applyParams(soundscape.patch, { tween: false });
-    if (!audiora.playing) await audiora.play();
+  function playSoundscape(soundscape: Soundscape): Promise<void> {
+    return audiora.play(soundscape);
   }
 
   return Object.assign(audiora, { analyze, playSoundscape, speak, ...bindShortcuts(audiora, analyze) });
-}
-
-function isSoundscape(value: Soundscape): boolean {
-  return (
-    !!value &&
-    (value.source === "image" || value.source === "text" || value.source === "prompt") &&
-    typeof value.label === "string" &&
-    !!value.patch &&
-    typeof value.patch === "object"
-  );
 }
