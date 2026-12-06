@@ -62,7 +62,11 @@
     "url": "https://github.com/whosramoss/audiora/issues"
   },
   "devDependencies": {
+    "esbuild": "^0.28.1",
     "tsup": "^8.0.0",
     "typescript": "^5.5.0"
+  },
+  "overrides": {
+    "esbuild": "^0.28.1"
   }
 }
