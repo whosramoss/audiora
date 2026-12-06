@@ -14,9 +14,11 @@ export async function requestVisionDescription(input: {
   credential: string;
   image: EncodedImage;
   prompt?: string;
+  instruction?: string;
   onText?: (chunk: string) => void;
+  purpose?: string;
 }): Promise<string> {
-  const prompt = descriptionPrompt(input.prompt);
+  const prompt = visionPrompt(input.instruction, input.prompt);
   const response = await fetchVision(input.provider, input.credential, input.image, prompt);
   if (!response.ok) {
     throw new Error(`${input.provider} vision request failed (${response.status}).`);
@@ -24,13 +26,13 @@ export async function requestVisionDescription(input: {
 
   const text = await readProviderText(response, parserFor(input.provider), input.onText);
   if (!text.trim()) {
-    throw new Error(`${input.provider} vision request returned an empty description.`);
+    throw new Error(`${input.provider} vision request returned an empty ${input.purpose ?? "description"}.`);
   }
   return text;
 }
 
-function descriptionPrompt(extra?: string): string {
-  const base = "Describe what this image shows.";
+function visionPrompt(instruction?: string, extra?: string): string {
+  const base = instruction?.trim() || "Describe what this image shows.";
   const detail = extra?.trim();
   return detail ? `${base} ${detail}` : base;
 }

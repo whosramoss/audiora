@@ -17,7 +17,8 @@ export type AnalysisTask =
   | "text-mapping"
   | "audio-intelligence"
   | "soundscape"
-  | "semantic";
+  | "semantic"
+  | "narration";
 
 export type AudioIntelligence = {
   duration: number;
@@ -66,9 +67,11 @@ export type AnalyzeResult = {
   soundscape?: Soundscape;
   audio?: AudioIntelligence;
   semantic?: SemanticAudio;
+  narration?: string;
 };
 
 export interface Multimodal {
   analyze(input: AnalyzeInput): Promise<AnalyzeResult>;
   playSoundscape(soundscape: Soundscape): Promise<void>;
+  speak(text?: string): void;
 }

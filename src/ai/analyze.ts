@@ -5,6 +5,7 @@ import { encodeImageSource } from "./encode-image";
 import { visionCredentials } from "./env";
 import { averageColor, measuredDescription } from "./measure";
 import { buildSemantic } from "./semantic";
+import { narrateImage, speakText } from "./speech";
 import { sanitizePatch } from "./sanitize";
 import { mapImageSound } from "./sound-map";
 import { buildSoundscape } from "./soundscape";
@@ -29,6 +30,7 @@ const TASKS = new Set<AnalysisTask>([
   "audio-intelligence",
   "soundscape",
   "semantic",
+  "narration",
 ]);
 const IMAGE_TASKS = new Set<AnalysisTask>(["description", "color-analysis", "sound-mapping"]);
 
@@ -75,6 +77,10 @@ export function withMultimodal(
     if (wantsSoundscape) result.soundscape = await buildSoundscape(audiora, input, providers);
     if (input.tasks.includes("audio-intelligence")) result.audio = await measureTask(input);
     if (input.tasks.includes("semantic")) result.semantic = await buildSemantic(result, providers);
+    if (input.tasks.includes("narration")) {
+      const narration = await narrateImage(input, providers);
+      if (narration !== undefined) result.narration = narration;
+    }
     return result;
   }
 
@@ -134,6 +140,10 @@ export function withMultimodal(
     });
   }
 
+  function speak(text?: string): void {
+    speakText(text, providers?.speech);
+  }
+
   async function playSoundscape(soundscape: Soundscape): Promise<void> {
     if (!isSoundscape(soundscape)) {
       throw new Error("playSoundscape requires a soundscape with source, label, and patch.");
@@ -142,7 +152,7 @@ export function withMultimodal(
     if (!audiora.playing) await audiora.play();
   }
 
-  return Object.assign(audiora, { analyze, playSoundscape });
+  return Object.assign(audiora, { analyze, playSoundscape, speak });
 }
 
 function isSoundscape(value: Soundscape): boolean {
