@@ -8,6 +8,7 @@ import { buildSemantic } from "./semantic";
 import { narrateImage, speakText } from "./speech";
 import { sanitizePatch } from "./sanitize";
 import { mapImageSound } from "./sound-map";
+import { bindShortcuts } from "./shortcuts";
 import { buildSoundscape } from "./soundscape";
 import { mapTextLexicon, parseModelPatch, presetFromCapture } from "./text-map";
 import { requestProviderText, requestTextPatch } from "./text-provider";
@@ -152,7 +153,7 @@ export function withMultimodal(
     if (!audiora.playing) await audiora.play();
   }
 
-  return Object.assign(audiora, { analyze, playSoundscape, speak });
+  return Object.assign(audiora, { analyze, playSoundscape, speak, ...bindShortcuts(audiora, analyze) });
 }
 
 function isSoundscape(value: Soundscape): boolean {

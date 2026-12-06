@@ -55,6 +55,11 @@ export type AnalyzeInput = {
   onText?: (chunk: string) => void;
 };
 
+export type ShortcutOptions = {
+  prompt?: string;
+  onText?: (chunk: string) => void;
+};
+
 export type SemanticAudio = {
   tags: string[];
   mood: string;
@@ -68,10 +73,16 @@ export type AnalyzeResult = {
   audio?: AudioIntelligence;
   semantic?: SemanticAudio;
   narration?: string;
+  soundscapes?: Soundscape[];
 };
 
 export interface Multimodal {
   analyze(input: AnalyzeInput): Promise<AnalyzeResult>;
   playSoundscape(soundscape: Soundscape): Promise<void>;
   speak(text?: string): void;
+  describe(image: ImageSource, options?: ShortcutOptions): Promise<AnalyzeResult>;
+  soundify(image: ImageSource, options?: ShortcutOptions): Promise<AnalyzeResult>;
+  interpret(image: ImageSource, options?: ShortcutOptions): Promise<AnalyzeResult>;
+  narrate(image: ImageSource, options?: ShortcutOptions): Promise<AnalyzeResult>;
+  explore(image: ImageSource): Promise<AnalyzeResult>;
 }

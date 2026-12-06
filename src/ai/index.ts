@@ -8,6 +8,7 @@ export type {
   ColorAnalysis,
   Multimodal,
   SemanticAudio,
+  ShortcutOptions,
   Soundscape,
   VisionProviderName,
 } from "./types";
