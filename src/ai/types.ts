@@ -1,14 +1,8 @@
+import type { AudioraProviders, VisionProviderName } from "../Audiora";
 import type { ImageSource } from "../core/image";
 import type { PresetData } from "../core/types";
 
-export type VisionProviderName = "gemini" | "openai" | "anthropic" | "ollama";
-
-export type AudioraProviders = {
-  vision?: VisionProviderName;
-  audio?: "browser";
-  embeddings?: "local" | VisionProviderName;
-  speech?: "browser" | VisionProviderName;
-};
+export type { AudioraProviders, VisionProviderName };
 
 export type AnalysisTask =
   | "description"

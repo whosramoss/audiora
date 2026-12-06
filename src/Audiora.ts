@@ -11,6 +11,7 @@ import { Tweener, TweenTickHandler } from "./ui/Tweener";
 import { Renderer } from "./ui/Renderer";
 import { resolveImageElement, type ImageSource } from "./core/image";
 import type { AudioraEventMap, AudioraEventType } from "./core/events";
+import { bindLazyMultimodal } from "./lazy-multimodal";
 
 export type { ImageSource };
 
@@ -21,10 +22,23 @@ export interface RenderOptions {
   sampleRate?: number;
 }
 
+export type AudioraMode = "instrument" | "multimodal";
+
+export type VisionProviderName = "gemini" | "openai" | "anthropic" | "ollama";
+
+export type AudioraProviders = {
+  vision?: VisionProviderName;
+  audio?: "browser";
+  embeddings?: "local" | VisionProviderName;
+  speech?: "browser" | VisionProviderName;
+};
+
 export interface LiveOptions {
   waveCanvas?: HTMLCanvasElement;
   mapCanvas?: HTMLCanvasElement;
   onTweenTick?: TweenTickHandler;
+  mode?: AudioraMode;
+  providers?: AudioraProviders;
 }
 
 export interface LoadedImageSample {
@@ -91,6 +105,9 @@ export class Audiora extends EventTarget {
 
     if (options.waveCanvas && options.mapCanvas) {
       this.attachVisuals(options.waveCanvas, options.mapCanvas);
+    }
+    if (options.mode === "multimodal" || options.providers != null) {
+      bindLazyMultimodal(this, options.providers);
     }
   }
 
