@@ -6,6 +6,7 @@ import { visionCredentials } from "./env";
 import { averageColor, measuredDescription } from "./measure";
 import { sanitizePatch } from "./sanitize";
 import { mapImageSound } from "./sound-map";
+import { buildSoundscape } from "./soundscape";
 import { mapTextLexicon, parseModelPatch, presetFromCapture } from "./text-map";
 import { requestProviderText, requestTextPatch } from "./text-provider";
 import type {
@@ -25,6 +26,7 @@ const TASKS = new Set<AnalysisTask>([
   "sound-mapping",
   "text-mapping",
   "audio-intelligence",
+  "soundscape",
 ]);
 const IMAGE_TASKS = new Set<AnalysisTask>(["description", "color-analysis", "sound-mapping"]);
 
@@ -40,9 +42,13 @@ export function withMultimodal(
       if (!TASKS.has(task)) throw new Error(`Unknown analysis task "${task}".`);
     }
 
-    const wantsImage = input.tasks.some((task) => IMAGE_TASKS.has(task));
+    const wantsSoundscape = input.tasks.includes("soundscape");
+    const wantsImage = input.tasks.some((task) => IMAGE_TASKS.has(task)) || (wantsSoundscape && !!input.image);
     const wantsText = input.tasks.includes("text-mapping");
     if (wantsText && !input.text?.trim()) throw new Error("text-mapping requires text.");
+    if (wantsSoundscape && !input.image && !input.prompt?.trim() && !input.text?.trim()) {
+      throw new Error("soundscape requires an image, text, or prompt.");
+    }
 
     const result: AnalyzeResult = {};
     if (wantsImage) {
@@ -64,6 +70,7 @@ export function withMultimodal(
       }
     }
     if (wantsText) result.soundscape = await mapText(input);
+    if (wantsSoundscape) result.soundscape = await buildSoundscape(audiora, input, providers);
     if (input.tasks.includes("audio-intelligence")) result.audio = await measureTask(input);
     return result;
   }

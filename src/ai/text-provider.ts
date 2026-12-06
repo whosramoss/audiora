@@ -20,13 +20,14 @@ export async function requestTextPatch(input: {
   credential: string;
   text: string;
   onText?: (chunk: string) => void;
+  purpose?: string;
 }): Promise<string> {
   return requestProviderText({
     provider: input.provider,
     credential: input.credential,
     prompt: `${PATCH_PROMPT}\nText: ${input.text}`,
     onText: input.onText,
-    purpose: "text-mapping",
+    purpose: input.purpose ?? "text-mapping",
   });
 }
 

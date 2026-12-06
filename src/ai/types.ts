@@ -15,7 +15,8 @@ export type AnalysisTask =
   | "color-analysis"
   | "sound-mapping"
   | "text-mapping"
-  | "audio-intelligence";
+  | "audio-intelligence"
+  | "soundscape";
 
 export type AudioIntelligence = {
   duration: number;
