@@ -1,5 +1,6 @@
 import type { EncodedImage } from "./encode-image";
 import { anthropicBrowserHeader, assertBrowserAccess } from "./env";
+import { withProviderDeadline } from "./bounded-read";
 import { readProviderText } from "./stream";
 import type { VisionProviderName } from "./types";
 
@@ -22,16 +23,26 @@ export async function requestVisionDescription(input: {
 }): Promise<string> {
   assertBrowserAccess(input.browserAccess);
   const prompt = visionPrompt(input.instruction, input.prompt);
-  const response = await fetchVision(input.provider, input.credential, input.image, prompt, input.browserAccess);
-  if (!response.ok) {
-    throw new Error(`${input.provider} vision request failed (${response.status}).`);
-  }
+  return withProviderDeadline(async (signal) => {
+    const response = await fetchVision(
+      input.provider,
+      input.credential,
+      input.image,
+      prompt,
+      input.browserAccess,
+      signal,
+    );
+    if (!response.ok) {
+      discard(response);
+      throw new Error(`${input.provider} vision request failed (${response.status}).`);
+    }
 
-  const text = await readProviderText(response, parserFor(input.provider), input.onText);
-  if (!text.trim()) {
-    throw new Error(`${input.provider} vision request returned an empty ${input.purpose ?? "description"}.`);
-  }
-  return text;
+    const text = await readProviderText(response, parserFor(input.provider), input.onText, signal);
+    if (!text.trim()) {
+      throw new Error(`${input.provider} vision request returned an empty ${input.purpose ?? "description"}.`);
+    }
+    return text;
+  });
 }
 
 function visionPrompt(instruction?: string, extra?: string): string {
@@ -40,17 +51,23 @@ function visionPrompt(instruction?: string, extra?: string): string {
   return detail ? `${base} ${detail}` : base;
 }
 
+function discard(response: Response): void {
+  response.body?.cancel().catch(() => {});
+}
+
 function fetchVision(
   provider: VisionProviderName,
   credential: string,
   image: EncodedImage,
   prompt: string,
   browserAccess: boolean | undefined,
+  signal: AbortSignal,
 ): Promise<Response> {
   switch (provider) {
     case "gemini":
       return fetch(geminiUrl(), {
         method: "POST",
+        signal,
         headers: {
           "content-type": "application/json",
           "x-goog-api-key": credential,
@@ -70,6 +87,7 @@ function fetchVision(
     case "openai":
       return fetch("https://api.openai.com/v1/chat/completions", {
         method: "POST",
+        signal,
         headers: {
           "content-type": "application/json",
           authorization: `Bearer ${credential}`,
@@ -94,6 +112,7 @@ function fetchVision(
     case "anthropic":
       return fetch("https://api.anthropic.com/v1/messages", {
         method: "POST",
+        signal,
         headers: {
           "content-type": "application/json",
           "x-api-key": credential,
@@ -121,6 +140,7 @@ function fetchVision(
     case "ollama":
       return fetch(`${credential}/api/chat`, {
         method: "POST",
+        signal,
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           model: MODELS.ollama,

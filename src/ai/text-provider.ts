@@ -1,4 +1,5 @@
 import { anthropicBrowserHeader, assertBrowserAccess } from "./env";
+import { withProviderDeadline } from "./bounded-read";
 import { assertTextVision } from "./registry";
 import { readProviderText } from "./stream";
 import type { VisionProviderName } from "./types";
@@ -45,19 +46,23 @@ export async function requestProviderText(input: {
 }): Promise<string> {
   const provider = assertTextVision(input.provider);
   assertBrowserAccess(input.browserAccess);
-  const response = await fetchText(provider, input.credential, input.prompt, input.browserAccess);
-  if (!response.ok) {
-    throw new Error(`${input.provider} ${input.purpose} request failed (${response.status}).`);
-  }
-  const text = await readProviderText(
-    response,
-    (payload) => parseProviderChunk(provider, payload),
-    input.onText,
-  );
-  if (!text.trim()) {
-    throw new Error(`${input.provider} ${input.purpose} request returned an empty response.`);
-  }
-  return text;
+  return withProviderDeadline(async (signal) => {
+    const response = await fetchText(provider, input.credential, input.prompt, input.browserAccess, signal);
+    if (!response.ok) {
+      response.body?.cancel().catch(() => {});
+      throw new Error(`${input.provider} ${input.purpose} request failed (${response.status}).`);
+    }
+    const text = await readProviderText(
+      response,
+      (payload) => parseProviderChunk(provider, payload),
+      input.onText,
+      signal,
+    );
+    if (!text.trim()) {
+      throw new Error(`${input.provider} ${input.purpose} request returned an empty response.`);
+    }
+    return text;
+  });
 }
 
 function fetchText(
@@ -65,6 +70,7 @@ function fetchText(
   credential: string,
   prompt: string,
   browserAccess: boolean | undefined,
+  signal: AbortSignal,
 ): Promise<Response> {
   switch (provider) {
     case "gemini":
@@ -72,6 +78,7 @@ function fetchText(
         `https://generativelanguage.googleapis.com/v1beta/models/${MODELS.gemini}:streamGenerateContent?alt=sse`,
         {
           method: "POST",
+          signal,
           headers: { "content-type": "application/json", "x-goog-api-key": credential },
           body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }] }),
         },
@@ -79,6 +86,7 @@ function fetchText(
     case "openai":
       return fetch("https://api.openai.com/v1/chat/completions", {
         method: "POST",
+        signal,
         headers: { "content-type": "application/json", authorization: `Bearer ${credential}` },
         body: JSON.stringify({
           model: MODELS.openai,
@@ -89,6 +97,7 @@ function fetchText(
     case "anthropic":
       return fetch("https://api.anthropic.com/v1/messages", {
         method: "POST",
+        signal,
         headers: {
           "content-type": "application/json",
           "x-api-key": credential,
@@ -105,6 +114,7 @@ function fetchText(
     case "ollama":
       return fetch(`${credential}/api/chat`, {
         method: "POST",
+        signal,
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           model: MODELS.ollama,

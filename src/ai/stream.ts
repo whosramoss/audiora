@@ -1,9 +1,22 @@
+import { assertDeclaredLength, assertWithinLimit, readBounded } from "./bounded-read";
+
+const TIMEOUT_MESSAGE = "request timed out.";
+
 export async function readProviderText(
   response: Response,
   parsePayload: (payload: string) => string,
-  onText?: (chunk: string) => void,
+  onText: ((chunk: string) => void) | undefined,
+  signal: AbortSignal,
 ): Promise<string> {
-  if (!response.body) return emitWhole(await response.text(), parsePayload, onText);
+  assertDeclaredLength(response);
+  if (signal.aborted) {
+    response.body?.cancel().catch(() => {});
+    throw new Error(TIMEOUT_MESSAGE);
+  }
+  if (!response.body) {
+    const bytes = await readBounded(response, signal);
+    return emitWhole(new TextDecoder().decode(bytes), parsePayload, onText);
+  }
 
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
@@ -11,6 +24,11 @@ export async function readProviderText(
   let raw = "";
   let full = "";
   let streamed = false;
+  let received = 0;
+  const failOnAbort = () => {
+    reader.cancel().catch(() => {});
+  };
+  signal.addEventListener("abort", failOnAbort, { once: true });
 
   const take = (piece: string) => {
     if (!piece) return;
@@ -19,16 +37,28 @@ export async function readProviderText(
     onText?.(piece);
   };
 
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    const decoded = decoder.decode(value, { stream: true });
-    raw += decoded;
-    pending += decoded;
-    const lines = pending.split("\n");
-    pending = lines.pop() ?? "";
-    for (const line of lines) take(textFromLine(line, parsePayload));
+  try {
+    while (!signal.aborted) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value?.byteLength) continue;
+      assertWithinLimit(received + value.byteLength);
+      received += value.byteLength;
+      const decoded = decoder.decode(value, { stream: true });
+      raw += decoded;
+      pending += decoded;
+      const lines = pending.split("\n");
+      pending = lines.pop() ?? "";
+      for (const line of lines) take(textFromLine(line, parsePayload));
+    }
+  } catch (error) {
+    await reader.cancel().catch(() => {});
+    if (signal.aborted) throw new Error(TIMEOUT_MESSAGE);
+    throw error;
+  } finally {
+    signal.removeEventListener("abort", failOnAbort);
   }
+  if (signal.aborted) throw new Error(TIMEOUT_MESSAGE);
 
   const tail = decoder.decode();
   raw += tail;

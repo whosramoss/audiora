@@ -17,13 +17,29 @@ export function assertWithinLimit(byteLength: number): void {
   if (byteLength > PROVIDER_BYTE_LIMIT) throw new Error(BYTE_LIMIT_MESSAGE);
 }
 
-export async function readBounded(response: Response, signal: AbortSignal): Promise<Uint8Array> {
-  if (signal.aborted) throw new Error(TIMEOUT_MESSAGE);
+export function assertDeclaredLength(response: Response): void {
   const declared = Number(response.headers.get("content-length"));
   if (Number.isFinite(declared) && declared > PROVIDER_BYTE_LIMIT) {
-    await cancelBody(response);
+    response.body?.cancel().catch(() => {});
     throw new Error(BYTE_LIMIT_MESSAGE);
   }
+}
+
+export async function withProviderDeadline<T>(run: (signal: AbortSignal) => Promise<T>): Promise<T> {
+  const deadline = providerDeadline();
+  try {
+    return await run(deadline.signal);
+  } catch (error) {
+    if (deadline.signal.aborted) throw new Error(TIMEOUT_MESSAGE);
+    throw error;
+  } finally {
+    deadline.cancel();
+  }
+}
+
+export async function readBounded(response: Response, signal: AbortSignal): Promise<Uint8Array> {
+  if (signal.aborted) throw new Error(TIMEOUT_MESSAGE);
+  assertDeclaredLength(response);
 
   const reader = response.body?.getReader();
   if (!reader) {
@@ -65,9 +81,4 @@ export async function readBounded(response: Response, signal: AbortSignal): Prom
     offset += chunk.byteLength;
   }
   return bytes;
-}
-
-function cancelBody(response: Response): Promise<void> {
-  const cancel = response.body?.cancel();
-  return cancel ? cancel.then(() => undefined).catch(() => undefined) : Promise.resolve();
 }

@@ -1,5 +1,5 @@
 import type { ImageSource } from "../core/image";
-import { assertWithinLimit, providerDeadline, readBounded } from "./bounded-read";
+import { assertWithinLimit, readBounded, withProviderDeadline } from "./bounded-read";
 
 export type EncodedImage = {
   base64: string;
@@ -36,12 +36,11 @@ export async function encodeImageSource(image: ImageSource): Promise<EncodedImag
 }
 
 async function encodeRemote(url: URL): Promise<EncodedImage> {
-  const deadline = providerDeadline();
-  try {
+  return withProviderDeadline(async (signal) => {
     const response = await fetch(url.href, {
       credentials: "omit",
       redirect: "manual",
-      signal: deadline.signal,
+      signal,
     });
     if (isRedirect(response)) {
       discard(response);
@@ -56,14 +55,9 @@ async function encodeRemote(url: URL): Promise<EncodedImage> {
       discard(response);
       throw new Error("image response must be an image.");
     }
-    const bytes = await readBounded(response, deadline.signal);
+    const bytes = await readBounded(response, signal);
     return { base64: bytesToBase64(bytes), mimeType };
-  } catch (error) {
-    if (deadline.signal.aborted) throw new Error("request timed out.");
-    throw error;
-  } finally {
-    deadline.cancel();
-  }
+  });
 }
 
 function encodeBytes(bytes: Uint8Array, type: string): EncodedImage {
