@@ -13,8 +13,22 @@ const embeddings = new Map<string, EmbeddingsAdapter>();
 const speeches = new Map<string, SpeechAdapter>();
 let ready = false;
 
-export function registerProvider(adapter: VisionAdapter | EmbeddingsAdapter | SpeechAdapter): void {
+export function registerProvider(
+  adapter: VisionAdapter | EmbeddingsAdapter | SpeechAdapter,
+  options?: { replace?: boolean },
+): void {
+  if (adapter.name === "browser" || adapter.name === "local") {
+    throw new Error(`"${adapter.name}" is a package path and cannot be registered.`);
+  }
   ensureBuiltins();
+  const registry = registryFor(adapter.kind);
+  if (registry.has(adapter.name) && !options?.replace) {
+    throw new Error(
+      isBuiltinVision(adapter.name)
+        ? `Built-in provider "${adapter.name}" cannot be replaced.`
+        : `Provider "${adapter.name}" is already registered.`,
+    );
+  }
   store(adapter);
 }
 
@@ -56,6 +70,14 @@ function ensureBuiltins(): void {
   if (ready) return;
   ready = true;
   for (const adapter of builtinAdapters()) store(adapter);
+}
+
+function registryFor(
+  kind: "vision" | "embeddings" | "speech",
+): Map<string, VisionAdapter> | Map<string, EmbeddingsAdapter> | Map<string, SpeechAdapter> {
+  if (kind === "vision") return visions;
+  if (kind === "embeddings") return embeddings;
+  return speeches;
 }
 
 function store(adapter: VisionAdapter | EmbeddingsAdapter | SpeechAdapter): void {
