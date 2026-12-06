@@ -15,8 +15,28 @@ export function readEnv(name: string): string | undefined {
 }
 
 export function ollamaHost(): string {
-  const host = readEnv("OLLAMA_HOST") ?? "http://127.0.0.1:11434";
-  return host.replace(/\/$/, "");
+  return assertOllamaHost(readEnv("OLLAMA_HOST") ?? "http://127.0.0.1:11434");
+}
+
+export function assertOllamaHost(value: string): string {
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new Error("OLLAMA_HOST must be https, or http on localhost.");
+  }
+  const hostname = url.hostname.replace(/^\[|\]$/g, "");
+  const loopback = hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1";
+  const pathless = url.pathname === "/" || url.pathname === "";
+  const open =
+    !url.username &&
+    !url.password &&
+    !url.search &&
+    !url.hash &&
+    pathless &&
+    (url.protocol === "https:" || (url.protocol === "http:" && loopback));
+  if (!open) throw new Error("OLLAMA_HOST must be https, or http on localhost.");
+  return url.origin;
 }
 
 export function visionCredentials(provider: string): string | undefined {
