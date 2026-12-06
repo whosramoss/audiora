@@ -1,25 +1,88 @@
 import type { ImageSource } from "../core/image";
+import { assertWithinLimit, providerDeadline, readBounded } from "./bounded-read";
 
 export type EncodedImage = {
   base64: string;
   mimeType: string;
 };
 
-export async function encodeImageSource(image: ImageSource): Promise<EncodedImage> {
-  if (typeof image === "string") return encodeResponse(await fetch(image));
-  if (image instanceof HTMLImageElement) return encodeImageElement(image);
+const LOOPBACK = new Set(["localhost", "127.0.0.1", "::1"]);
 
-  const bytes = new Uint8Array(await image.arrayBuffer());
-  return { base64: bytesToBase64(bytes), mimeType: image.type || "image/png" };
+export function assertImageUrl(source: string): URL {
+  const trimmed = source.trim();
+  if (!trimmed) throw new Error("image URL is empty.");
+  const base = typeof document !== "undefined" ? document.baseURI : undefined;
+  let url: URL;
+  try {
+    url = new URL(trimmed, base);
+  } catch {
+    throw new Error("image URL must be https, or http on localhost.");
+  }
+  if (url.username || url.password) throw new Error("image URL must not include credentials.");
+  const loopback = LOOPBACK.has(url.hostname.replace(/^\[|\]$/g, ""));
+  const allowed =
+    url.protocol === "https:" ||
+    url.protocol === "blob:" ||
+    (url.protocol === "http:" && loopback);
+  if (!allowed) throw new Error("image URL must be https, or http on localhost.");
+  return url;
 }
 
-async function encodeResponse(response: Response): Promise<EncodedImage> {
-  if (!response.ok) {
-    throw new Error(`Failed to read image (${response.status}).`);
+export async function encodeImageSource(image: ImageSource): Promise<EncodedImage> {
+  if (typeof image === "string") return encodeRemote(assertImageUrl(image));
+  if (image instanceof HTMLImageElement) return encodeImageElement(image);
+  assertWithinLimit(image.size);
+  return encodeBytes(new Uint8Array(await image.arrayBuffer()), image.type);
+}
+
+async function encodeRemote(url: URL): Promise<EncodedImage> {
+  const deadline = providerDeadline();
+  try {
+    const response = await fetch(url.href, {
+      credentials: "omit",
+      redirect: "manual",
+      signal: deadline.signal,
+    });
+    if (isRedirect(response)) {
+      discard(response);
+      throw new Error("image URL must not redirect.");
+    }
+    if (!response.ok) {
+      discard(response);
+      throw new Error(`Failed to read image (${response.status}).`);
+    }
+    const mimeType = mediaType(response.headers.get("content-type") ?? "");
+    if (!mimeType.startsWith("image/")) {
+      discard(response);
+      throw new Error("image response must be an image.");
+    }
+    const bytes = await readBounded(response, deadline.signal);
+    return { base64: bytesToBase64(bytes), mimeType };
+  } catch (error) {
+    if (deadline.signal.aborted) throw new Error("request timed out.");
+    throw error;
+  } finally {
+    deadline.cancel();
   }
-  const mimeType = response.headers.get("content-type")?.split(";")[0]?.trim() || "image/png";
-  const bytes = new Uint8Array(await response.arrayBuffer());
-  return { base64: bytesToBase64(bytes), mimeType };
+}
+
+function encodeBytes(bytes: Uint8Array, type: string): EncodedImage {
+  assertWithinLimit(bytes.byteLength);
+  const mimeType = mediaType(type);
+  if (mimeType && !mimeType.startsWith("image/")) throw new Error("image response must be an image.");
+  return { base64: bytesToBase64(bytes), mimeType: mimeType || "image/png" };
+}
+
+function mediaType(value: string): string {
+  return value.split(";")[0]?.trim().toLowerCase() ?? "";
+}
+
+function isRedirect(response: Response): boolean {
+  return response.type === "opaqueredirect" || (response.status >= 300 && response.status < 400);
+}
+
+function discard(response: Response): void {
+  response.body?.cancel().catch(() => {});
 }
 
 function encodeImageElement(image: HTMLImageElement): Promise<EncodedImage> {
@@ -32,12 +95,14 @@ function encodeImageElement(image: HTMLImageElement): Promise<EncodedImage> {
 
   return new Promise((resolve, reject) => {
     canvas.toBlob(async (blob) => {
-      if (!blob) {
-        reject(new Error("Failed to encode image."));
-        return;
+      try {
+        if (!blob) throw new Error("Failed to encode image.");
+        assertWithinLimit(blob.size);
+        const bytes = new Uint8Array(await blob.arrayBuffer());
+        resolve(encodeBytes(bytes, "image/png"));
+      } catch (error) {
+        reject(error instanceof Error ? error : new Error("Failed to encode image."));
       }
-      const bytes = new Uint8Array(await blob.arrayBuffer());
-      resolve({ base64: bytesToBase64(bytes), mimeType: "image/png" });
     }, "image/png");
   });
 }
