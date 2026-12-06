@@ -1,5 +1,5 @@
 import { encodeImageSource } from "./encode-image";
-import { visionCredentials } from "./env";
+import { assertBrowserAccess, visionCredentials } from "./env";
 import { requestEmbedding } from "./embeddings";
 import type { EmbeddingsAdapter, SpeechAdapter, VisionAdapter, VisionProviderName } from "./types";
 import { requestVisionDescription } from "./vision";
@@ -15,10 +15,18 @@ function builtinVision(name: VisionProviderName): VisionAdapter {
   return {
     kind: "vision",
     name,
-    async describe({ image, prompt, onText }) {
+    async describe({ image, prompt, onText, browserAccess }) {
+      assertBrowserAccess(browserAccess);
       const credential = requiredCredential(name);
       const encoded = await encodeImageSource(image);
-      return requestVisionDescription({ provider: name, credential, image: encoded, prompt, onText });
+      return requestVisionDescription({
+        provider: name,
+        credential,
+        image: encoded,
+        prompt,
+        onText,
+        browserAccess,
+      });
     },
   };
 }
@@ -27,8 +35,14 @@ function builtinEmbeddings(name: VisionProviderName): EmbeddingsAdapter {
   return {
     kind: "embeddings",
     name,
-    embed({ text }) {
-      return requestEmbedding({ provider: name, credential: requiredCredential(name), text });
+    embed({ text, browserAccess }) {
+      assertBrowserAccess(browserAccess);
+      return requestEmbedding({
+        provider: name,
+        credential: requiredCredential(name),
+        text,
+        browserAccess,
+      });
     },
   };
 }
@@ -37,12 +51,13 @@ function builtinSpeech(name: VisionProviderName): SpeechAdapter {
   return {
     kind: "speech",
     name,
-    async narrate({ image, text, onText }) {
+    async narrate({ image, text, onText, browserAccess }) {
       if (!image) {
         const line = text?.trim();
         if (!line) throw new Error("narration requires an image.");
         return { text: line };
       }
+      assertBrowserAccess(browserAccess);
       const credential = requiredCredential(name);
       const encoded = await encodeImageSource(image);
       const spoken = await requestVisionDescription({
@@ -53,6 +68,7 @@ function builtinSpeech(name: VisionProviderName): SpeechAdapter {
         instruction: NARRATION,
         onText,
         purpose: "narration",
+        browserAccess,
       });
       return { text: spoken };
     },

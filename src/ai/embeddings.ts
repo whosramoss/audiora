@@ -1,3 +1,4 @@
+import { assertBrowserAccess } from "./env";
 import type { VisionProviderName } from "./types";
 
 const MODELS = {
@@ -10,11 +11,13 @@ export async function requestEmbedding(input: {
   provider: VisionProviderName;
   credential: string;
   text: string;
+  browserAccess?: boolean;
 }): Promise<number[]> {
   if (input.provider === "anthropic") {
     throw new Error("anthropic does not provide an embeddings endpoint.");
   }
 
+  assertBrowserAccess(input.browserAccess);
   const response = await fetchEmbedding(input.provider, input.credential, input.text);
   if (!response.ok) {
     throw new Error(`${input.provider} semantic request failed (${response.status}).`);

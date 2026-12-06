@@ -67,19 +67,29 @@ export type SpeechOutput = { text: string } | { audio: ArrayBuffer; mimeType: st
 export interface VisionAdapter {
   kind: "vision";
   name: string;
-  describe(input: { image: ImageSource; prompt?: string; onText?: (chunk: string) => void }): Promise<string>;
+  describe(input: {
+    image: ImageSource;
+    prompt?: string;
+    onText?: (chunk: string) => void;
+    browserAccess?: boolean;
+  }): Promise<string>;
 }
 
 export interface EmbeddingsAdapter {
   kind: "embeddings";
   name: string;
-  embed(input: { text: string }): Promise<number[]>;
+  embed(input: { text: string; browserAccess?: boolean }): Promise<number[]>;
 }
 
 export interface SpeechAdapter {
   kind: "speech";
   name: string;
-  narrate(input: { image?: ImageSource; text?: string; onText?: (chunk: string) => void }): Promise<SpeechOutput>;
+  narrate(input: {
+    image?: ImageSource;
+    text?: string;
+    onText?: (chunk: string) => void;
+    browserAccess?: boolean;
+  }): Promise<SpeechOutput>;
 }
 
 export type AnalyzeResult = {

@@ -24,3 +24,14 @@ export function visionCredentials(provider: string): string | undefined {
   if (provider !== "gemini" && provider !== "openai" && provider !== "anthropic") return undefined;
   return readEnv(KEY_BY_PROVIDER[provider]);
 }
+
+export function assertBrowserAccess(browserAccess: boolean | undefined): void {
+  if (typeof window === "undefined") return;
+  if (browserAccess) return;
+  throw new Error("Set providers.browserAccess to call a provider from the browser.");
+}
+
+export function anthropicBrowserHeader(browserAccess: boolean | undefined): Record<string, string> {
+  if (typeof window === "undefined" || !browserAccess) return {};
+  return { "anthropic-dangerous-direct-browser-access": "true" };
+}

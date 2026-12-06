@@ -1,5 +1,5 @@
 import { encodeImageSource } from "./encode-image";
-import { visionCredentials } from "./env";
+import { assertBrowserAccess, visionCredentials } from "./env";
 import { narrationValue, resolveSpeech, resolveVision } from "./registry";
 import type { AnalyzeInput, AudioraProviders, SpeechOutput, VisionProviderName } from "./types";
 import { requestVisionDescription } from "./vision";
@@ -17,6 +17,7 @@ export async function narrateImage(
       image: input.image,
       text: input.text,
       onText: input.onText,
+      browserAccess: providers?.browserAccess,
     });
     return narrationValue(output);
   }
@@ -31,6 +32,7 @@ export async function narrateImage(
   if (isBuiltin(provider)) {
     const credential = visionCredentials(provider);
     if (!credential) return undefined;
+    assertBrowserAccess(providers?.browserAccess);
     const image = await encodeImageSource(input.image);
     return requestVisionDescription({
       provider,
@@ -40,12 +42,14 @@ export async function narrateImage(
       instruction: NARRATION_INSTRUCTION,
       onText: input.onText,
       purpose: "narration",
+      browserAccess: providers?.browserAccess,
     });
   }
   return adapter.describe({
     image: input.image,
     prompt: input.prompt ?? NARRATION_INSTRUCTION,
     onText: input.onText,
+    browserAccess: providers?.browserAccess,
   });
 }
 

@@ -1,4 +1,5 @@
 import type { EncodedImage } from "./encode-image";
+import { anthropicBrowserHeader, assertBrowserAccess } from "./env";
 import { readProviderText } from "./stream";
 import type { VisionProviderName } from "./types";
 
@@ -17,9 +18,11 @@ export async function requestVisionDescription(input: {
   instruction?: string;
   onText?: (chunk: string) => void;
   purpose?: string;
+  browserAccess?: boolean;
 }): Promise<string> {
+  assertBrowserAccess(input.browserAccess);
   const prompt = visionPrompt(input.instruction, input.prompt);
-  const response = await fetchVision(input.provider, input.credential, input.image, prompt);
+  const response = await fetchVision(input.provider, input.credential, input.image, prompt, input.browserAccess);
   if (!response.ok) {
     throw new Error(`${input.provider} vision request failed (${response.status}).`);
   }
@@ -42,6 +45,7 @@ function fetchVision(
   credential: string,
   image: EncodedImage,
   prompt: string,
+  browserAccess: boolean | undefined,
 ): Promise<Response> {
   switch (provider) {
     case "gemini":
@@ -94,7 +98,7 @@ function fetchVision(
           "content-type": "application/json",
           "x-api-key": credential,
           "anthropic-version": "2023-06-01",
-          "anthropic-dangerous-direct-browser-access": "true",
+          ...anthropicBrowserHeader(browserAccess),
         },
         body: JSON.stringify({
           model: MODELS.anthropic,

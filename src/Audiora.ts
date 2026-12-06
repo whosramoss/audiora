@@ -32,6 +32,7 @@ export type AudioraProviders = {
   audio?: "browser";
   embeddings?: "local" | string;
   speech?: "browser" | string;
+  browserAccess?: boolean;
 };
 
 export interface LiveOptions {

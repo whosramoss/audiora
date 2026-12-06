@@ -63,7 +63,7 @@ async function resolveEmbedding(
   if (!choice || choice === "local") return local;
   const adapter = resolveEmbeddings(choice);
   if (!adapter) return local;
-  return adapter.embed({ text: `mood: ${mood}\ntags: ${tags.join(", ")}` });
+  return adapter.embed({ text: `mood: ${mood}\ntags: ${tags.join(", ")}`, browserAccess: providers?.browserAccess });
 }
 
 function hueName(hue: number): string {

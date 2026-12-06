@@ -51,7 +51,7 @@ async function guideSoundscape(
     };
   }
 
-  const fields = await providerFields(guide, current, provider, credential, onText);
+  const fields = await providerFields(guide, current, provider, credential, onText, providers?.browserAccess);
   return { source: kind, label: kind, patch: merge(current, fields) };
 }
 
@@ -65,7 +65,7 @@ async function guideFields(
   if (provider) assertTextVision(provider);
   const credential = provider ? visionCredentials(provider) : undefined;
   if (!provider || !credential) return lexiconFields(guide, baseline);
-  return providerFields(guide, baseline, provider, credential, onText);
+  return providerFields(guide, baseline, provider, credential, onText, providers?.browserAccess);
 }
 
 async function providerFields(
@@ -74,6 +74,7 @@ async function providerFields(
   provider: string,
   credential: string,
   onText: AnalyzeInput["onText"],
+  browserAccess: boolean | undefined,
 ): Promise<Partial<PresetData>> {
   const raw = await requestTextPatch({
     provider,
@@ -81,6 +82,7 @@ async function providerFields(
     text: guide,
     onText,
     purpose: "soundscape",
+    browserAccess,
   });
   return sanitizePatch(parseModelPatch(raw), baseline);
 }

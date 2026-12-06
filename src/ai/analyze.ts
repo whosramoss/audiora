@@ -100,6 +100,7 @@ export function withMultimodal(
       credential,
       purpose: "audio-intelligence",
       onText: input.onText,
+      browserAccess: providers.browserAccess,
       prompt: `Rewrite this measurement as one short prose sentence. Keep every number unchanged.\n${measured.summary}`,
     });
     return { ...measured, summary: summary.trim() };
@@ -117,6 +118,7 @@ export function withMultimodal(
       credential,
       text,
       onText: input.onText,
+      browserAccess: providers.browserAccess,
     });
     const patch = { ...current, ...sanitizePatch(parseModelPatch(raw), current) };
     return { source: "text", label: "text", patch };
@@ -137,7 +139,12 @@ export function withMultimodal(
       input.onText?.(description);
       return description;
     }
-    return adapter.describe({ image: input.image!, prompt: input.prompt, onText: input.onText });
+    return adapter.describe({
+      image: input.image!,
+      prompt: input.prompt,
+      onText: input.onText,
+      browserAccess: providers.browserAccess,
+    });
   }
 
   function speak(value?: string | SpeechOutput): void | Promise<void> {

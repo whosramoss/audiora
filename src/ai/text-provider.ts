@@ -1,3 +1,4 @@
+import { anthropicBrowserHeader, assertBrowserAccess } from "./env";
 import { assertTextVision } from "./registry";
 import { readProviderText } from "./stream";
 import type { VisionProviderName } from "./types";
@@ -22,6 +23,7 @@ export async function requestTextPatch(input: {
   text: string;
   onText?: (chunk: string) => void;
   purpose?: string;
+  browserAccess?: boolean;
 }): Promise<string> {
   return requestProviderText({
     provider: input.provider,
@@ -29,6 +31,7 @@ export async function requestTextPatch(input: {
     prompt: `${PATCH_PROMPT}\nText: ${input.text}`,
     onText: input.onText,
     purpose: input.purpose ?? "text-mapping",
+    browserAccess: input.browserAccess,
   });
 }
 
@@ -38,9 +41,11 @@ export async function requestProviderText(input: {
   prompt: string;
   onText?: (chunk: string) => void;
   purpose: string;
+  browserAccess?: boolean;
 }): Promise<string> {
   const provider = assertTextVision(input.provider);
-  const response = await fetchText(provider, input.credential, input.prompt);
+  assertBrowserAccess(input.browserAccess);
+  const response = await fetchText(provider, input.credential, input.prompt, input.browserAccess);
   if (!response.ok) {
     throw new Error(`${input.provider} ${input.purpose} request failed (${response.status}).`);
   }
@@ -55,7 +60,12 @@ export async function requestProviderText(input: {
   return text;
 }
 
-function fetchText(provider: VisionProviderName, credential: string, prompt: string): Promise<Response> {
+function fetchText(
+  provider: VisionProviderName,
+  credential: string,
+  prompt: string,
+  browserAccess: boolean | undefined,
+): Promise<Response> {
   switch (provider) {
     case "gemini":
       return fetch(
@@ -83,7 +93,7 @@ function fetchText(provider: VisionProviderName, credential: string, prompt: str
           "content-type": "application/json",
           "x-api-key": credential,
           "anthropic-version": "2023-06-01",
-          "anthropic-dangerous-direct-browser-access": "true",
+          ...anthropicBrowserHeader(browserAccess),
         },
         body: JSON.stringify({
           model: MODELS.anthropic,
