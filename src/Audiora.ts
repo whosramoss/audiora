@@ -27,6 +27,13 @@ export interface LiveOptions {
   onTweenTick?: TweenTickHandler;
 }
 
+export interface LoadedImageSample {
+  pixels: Uint8ClampedArray;
+  width: number;
+  height: number;
+  blockCount: number;
+}
+
 const DEFAULT_DURATION_SECONDS = 10;
 const DEFAULT_SAMPLE_RATE = 44100;
 const OUTPUT_CHANNELS = 2;
@@ -109,6 +116,19 @@ export class Audiora extends EventTarget {
 
   public resizeVisuals(): void {
     this.renderer?.resizeCanvases();
+  }
+
+  public readLoadedImage(): LoadedImageSample | null {
+    const pixels = this.imageProcessor.pixels;
+    if (!pixels || this.imageProcessor.width === 0 || this.imageProcessor.height === 0) {
+      return null;
+    }
+    return {
+      pixels,
+      width: this.imageProcessor.width,
+      height: this.imageProcessor.height,
+      blockCount: this.grid.list.length,
+    };
   }
 
   public async loadImage(image: ImageSource): Promise<void> {
